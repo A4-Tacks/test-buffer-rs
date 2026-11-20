@@ -6,6 +6,33 @@ pub mod test_utils {
         expect,
         expect_file,
     };
+
+    // NOTE: 如果 expect_test 自己加了这个trait, 那就用他的替换
+    pub trait ExpectSnapshot {
+        fn assert_eq(&self, actual: &str);
+
+        fn assert_debug_eq(&self, actual: &impl std::fmt::Debug);
+    }
+
+    impl ExpectSnapshot for expect_test::Expect {
+        fn assert_eq(&self, actual: &str) {
+            self.assert_eq(actual);
+        }
+
+        fn assert_debug_eq(&self, actual: &impl std::fmt::Debug) {
+            self.assert_debug_eq(actual);
+        }
+    }
+
+    impl ExpectSnapshot for expect_test::ExpectFile {
+        fn assert_eq(&self, actual: &str) {
+            self.assert_eq(actual);
+        }
+
+        fn assert_debug_eq(&self, actual: &impl std::fmt::Debug) {
+            self.assert_debug_eq(actual);
+        }
+    }
 }
 
 /// Buffer used for testing, output buffer name and content during panic
@@ -77,13 +104,7 @@ impl TestBuffer {
 
     #[cfg(feature = "expect-test")]
     /// Quick method, uses for [`expect_test`]
-    pub fn expect(&self, expect: expect_test::Expect) {
-        expect.assert_eq(self.as_str());
-    }
-
-    #[cfg(feature = "expect-test")]
-    /// Quick method, uses for [`expect_test`]
-    pub fn expect_file(&self, expect: expect_test::ExpectFile) {
+    pub fn expect(&self, expect: impl test_utils::ExpectSnapshot) {
         expect.assert_eq(self.as_str());
     }
 
