@@ -8,6 +8,7 @@ pub mod test_utils {
     };
 
     // NOTE: 如果 expect_test 自己加了这个trait, 那就用他的替换
+    // disc: https://github.com/rust-lang/rust-analyzer/pull/23693
     pub trait ExpectSnapshot {
         fn assert_eq(&self, actual: &str);
 
