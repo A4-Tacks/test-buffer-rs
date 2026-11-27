@@ -28,4 +28,4 @@ bar
 
 # Features
 
-- expect-test : can using `.expect(expect![])` etc
+- expect-test : can using `.expect(expect![])`

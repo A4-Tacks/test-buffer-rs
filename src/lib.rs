@@ -41,6 +41,8 @@ pub mod test_utils {
 pub struct TestBuffer {
     name: Option<String>,
     buffer: String,
+    #[cfg(feature = "expect-test")]
+    expect_checked: std::cell::Cell<bool>,
 }
 
 impl Drop for TestBuffer {
@@ -83,7 +85,9 @@ impl TestBuffer {
 
     /// Creates a named new [`TestBuffer`].
     pub fn with_name(name: impl ToString) -> Self {
-        TestBuffer { name: Some(name.to_string()), buffer: String::new() }
+        let mut this = Self::default();
+        this.name = Some(name.to_string());
+        this
     }
 
     pub fn name(&self) -> Option<&str> {
@@ -100,13 +104,23 @@ impl TestBuffer {
     pub fn desc(&self) -> String {
         let name = self.name().unwrap_or("<unnamed>");
         let kind = if std::thread::panicking() { " in panicking" } else { "" };
-        format!("===> TestBuffer {name} content preview{kind} <===\n{}", self.buffer)
+
+        #[allow(clippy::redundant_closure_call)] // reason = "low rust version format_args can't ref local"
+        (|msg: std::fmt::Arguments<'_>| {
+            #[cfg(feature = "expect-test")]
+            if self.expect_checked.get() {
+                return msg.to_string();
+            }
+            format!("{msg} <===\n{}", self.buffer)
+        })(format_args!("===> TestBuffer {name} content preview{kind}"))
     }
 
     #[cfg(feature = "expect-test")]
     /// Quick method, uses for [`expect_test`]
     pub fn expect(&self, expect: impl test_utils::ExpectSnapshot) {
+        self.expect_checked.set(true); // 不要太在意最大化 unwind safe 了, 反正是测试用的
         expect.assert_eq(self.as_str());
+        self.expect_checked.take();
     }
 
     /// Use `write!` call this method.
@@ -141,5 +155,27 @@ impl std::ops::Deref for TestBuffer {
 
     fn deref(&self) -> &Self::Target {
         &self.buffer
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn basic() {
+        let mut buf = TestBuffer::new();
+        assert_eq!(buf, "");
+        write!(buf, "a");
+        buf.clear();
+        assert_eq!(buf, "");
+    }
+
+    #[test]
+    #[should_panic]
+    fn output_content() {
+        let mut buf = TestBuffer::new();
+        write!(buf, "buf content");
+        panic!();
     }
 }
