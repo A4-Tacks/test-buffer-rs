@@ -2,7 +2,7 @@
 name = "test-buffer"
 version = "0.2.1"
 edition = "2021"
-rust-version = "1.60"
+rust-version = "1.68"
 
 authors = ["A4-Tacks <wdsjxhno1001@163.com>"]
 keywords = ["testing", "panic", "buffer"]
